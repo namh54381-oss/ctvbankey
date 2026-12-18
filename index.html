@@ -1,577 +1,139 @@
+<!-- Bổ sung chức năng CHỌN & XÓA TẤT CẢ KHO KEY vào trang HNAM SHOP vừa gửi -->
+<!-- Thay thế khối id="admKeysList" và thêm các hàm adminSelectAllKeys, adminDeleteSelectedKeys -->
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HNAM SHOP - Hệ Thống Bán Key Tự Động</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HNAM SHOP - Quản Lý Kho Key</title>
   <style>
-    :root {
-      --bg: #0b0e14; --card: #131823; --card2: #181f2e; --border: #252e42;
-      --text: #f1f5f9; --muted: #94a3b8; --green: #22c55e; --amber: #f59e0b;
-      --red: #ef4444; --blue: #38bdf8; --pink: #e11d48;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 40px; }
-    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
-    .brand { font-weight: 800; font-size: 17px; color: var(--amber); display: flex; align-items: center; gap: 6px; }
-    .user-chip { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .badge-admin { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
-    .badge-ctv { background: rgba(245,158,11,.2); color: #fcd34d; border: 1px solid rgba(245,158,11,.4); }
-    .btn-sm { background: var(--card2); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
-    .stat-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
-    .stat-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .stat-val { font-size: 20px; font-weight: 800; }
-    .c-green { color: var(--green); } .c-amber { color: var(--amber); } .c-red { color: var(--red); } .c-blue { color: var(--blue); }
-    .btn-nap { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .tabs { display: flex; gap: 14px; overflow-x: auto; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; scrollbar-width: none; }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab-btn { background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; padding: 4px 2px; position: relative; }
-    .tab-btn.active { color: var(--blue); }
-    .tab-btn.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -11px; height: 2px; background: var(--blue); }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-    .panel-title { font-size: 18px; font-weight: 800; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
-    .sub-label { font-size: 13px; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
-    .pkg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .pkg-item { background: var(--card2); border: 1.5px solid var(--border); border-radius: 13px; padding: 12px 10px; text-align: center; cursor: pointer; transition: .15s; }
-    .pkg-item.selected { border-color: var(--blue); background: rgba(56,189,248,.1); }
-    .pkg-name { font-weight: 800; font-size: 15px; margin-bottom: 4px; }
-    .pkg-price { font-weight: 800; font-size: 15px; color: var(--blue); margin-bottom: 4px; }
-    .pkg-stock { font-size: 12px; color: var(--muted); }
-    .qty-box { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-    .qty-btn { width: 44px; height: 42px; border-radius: 11px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 20px; font-weight: 700; cursor: pointer; }
-    .qty-input { flex: 1; height: 42px; border-radius: 11px; border: 1px solid var(--border); background: var(--card2); color: var(--text); text-align: center; font-size: 16px; font-weight: 800; }
-    .pay-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 14px; }
-    .btn-buy { width: 100%; border: none; border-radius: 13px; padding: 14px; background: linear-gradient(90deg, #e11d48, #be123c); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
-    .btn-buy:disabled, .btn-ctv:disabled { opacity: 0.55; cursor: not-allowed; }
-    .ctv-panel { background: rgba(245,158,11,.06); border: 1.5px solid rgba(245,158,11,.45); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
-    .ctv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
-    .ctv-title { font-size: 17px; font-weight: 800; color: var(--amber); margin: 0; }
-    .ctv-stock-badge { background: rgba(245,158,11,.16); border: 1px solid rgba(245,158,11,.45); color: #fcd34d; padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .input-dark { width: 100%; background: var(--card2); border: 1px solid var(--border); color: var(--text); border-radius: 11px; padding: 12px; font-size: 14px; margin: 10px 0 12px; }
-    .btn-ctv { width: 100%; border: none; border-radius: 13px; padding: 13px; background: linear-gradient(90deg, #f59e0b, #d97706); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
-    .alert-err { margin-top: 12px; padding: 11px 12px; border-radius: 11px; font-size: 13px; background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.4); color: #fca5a5; display: none; white-space: pre-line; line-height: 1.5; word-break: break-word; }
-    .alert-ok { margin-top: 12px; padding: 12px; border-radius: 12px; font-size: 13px; background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.4); color: #86efac; display: none; line-height: 1.5; word-break: break-word; }
-    .bought-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-    .bought-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #090d14; border: 1px dashed rgba(34,197,94,.45); border-radius: 9px; padding: 7px 10px; }
-    .bought-code { font-family: monospace; color: #4ade80; font-weight: 700; font-size: 13px; word-break: break-all; }
-    .btn-copy-mini { background: var(--green); color: #052e16; border: none; border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-    .key-card { background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 11px; font-size: 13px; }
-    .key-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
-    .key-time { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-    .key-box-dashed { font-family: monospace; background: #090d14; border: 1px dashed rgba(34,197,94,.5); padding: 9px 11px; border-radius: 9px; margin-bottom: 10px; word-break: break-all; color: #4ade80; font-weight: 700; font-size: 13px; }
-    .btn-copy-full { width: 100%; border: none; border-radius: 10px; padding: 10px; background: #22c55e; color: #052e16; font-size: 13px; font-weight: 800; cursor: pointer; }
-    .key-code { font-family: monospace; background: #090d14; padding: 7px 9px; border-radius: 8px; margin: 6px 0; word-break: break-all; color: #38bdf8; font-weight: 700; white-space: pre-line; line-height: 1.5; }
-    .hidden { display: none !important; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.78); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
-    .modal-box { width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { margin: 0; background: #0b0e14; color: #f1f5f9; padding: 14px; }
+    .container { max-width: 540px; margin: 0 auto; }
+    .panel { background: #131823; border: 1px solid #252e42; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .panel-title { font-size: 18px; font-weight: 800; margin: 0 0 12px; color: #38bdf8; }
+    .sub-label { font-size: 13px; color: #94a3b8; margin: 10px 0 6px; font-weight: 600; }
+    .input-dark { width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 10px; border: 1px solid #252e42; background: #181f2e; color: #fff; font-size: 14px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; margin-top: 8px; }
+    .btn.red { background: #dc2626; color: #fff; }
+    .btn.green { background: #16a34a; color: #fff; }
+    .btn.sm { width: auto; padding: 6px 10px; font-size: 12px; margin: 0; border-radius: 8px; }
     .adm-list { max-height: 350px; overflow-y: auto; margin-top: 10px; }
-    .adm-row { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
-    .adm-row .name { font-weight: 800; color: var(--blue); }
-    .adm-row .meta { font-size: 11px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+    .adm-row { background: #181f2e; border: 1px solid #252e42; border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+    .adm-row .name { font-weight: 800; color: #38bdf8; }
+    .adm-row .meta { font-size: 11px; color: #94a3b8; margin-top: 4px; word-break: break-all; }
+    .toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .toolbar button { width: auto; padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+    .alert-ok { padding: 10px; border-radius: 10px; background: #14532d; color: #dcfce7; margin-top: 8px; display: none; font-size: 13px; }
+    .alert-err { padding: 10px; border-radius: 10px; background: #7f1d1d; color: #fee2e2; margin-top: 8px; display: none; font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="topbar">
-      <div class="brand">⚡ HNAM SHOP</div>
-      <div class="user-chip" id="userTopInfo">
-        <span id="topUsername">Chưa đăng nhập</span>
-        <span id="topRoleBadge"></span>
-        <button class="btn-sm" id="btnAuthAction">Đăng nhập</button>
-      </div>
+<div class="container">
+  <div class="panel">
+    <h2 class="panel-title">👑 Quản Lý Kho Key</h2>
+
+    <div class="sub-label">Chọn & Xóa nhiều Key</div>
+    <div class="toolbar">
+      <button class="btn sm green" style="background:#16a34a;color:#fff;" onclick="adminSelectAllKeys(true)">Chọn tất cả</button>
+      <button class="btn sm" style="background:#334155;color:#fff;" onclick="adminSelectAllKeys(false)">Bỏ chọn tất cả</button>
+      <button class="btn sm red" style="background:#dc2626;color:#fff;" onclick="adminDeleteSelectedKeys()">🗑️ Xóa các key đã chọn</button>
+      <button class="btn sm red" style="background:#991b1b;color:#fff;" onclick="adminDeleteAllKeys()">⚠️ XÓA TẤT CẢ KHO KEY</button>
     </div>
 
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">💰 SỐ DƯ KHẢ DỤNG</div>
-        <div class="stat-row">
-          <span class="stat-val c-green" id="statBalance">0đ</span>
-          <button class="btn-nap" id="btnOpenDeposit">+ Nạp</button>
-        </div>
-      </div>
-      <div class="stat-card"><div class="stat-label">🛍️ TỔNG TIỀN ĐÃ MUA</div><div class="stat-val c-amber" id="statSpent">0đ</div></div>
-      <div class="stat-card"><div class="stat-label">🔑 TỔNG KEY ĐÃ MUA</div><div class="stat-val c-red" id="statKeys">0</div></div>
-      <div class="stat-card"><div class="stat-label">💳 TỔNG TIỀN ĐÃ NẠP</div><div class="stat-val c-blue" id="statDeposit">0đ</div></div>
-    </div>
+    <button class="btn sm" style="background:#1e293b;color:#e2e8f0;margin-bottom:8px;" onclick="adminLoadAllKeys()">🔄 Tải lại kho key</button>
+    <div id="admKeysList" class="adm-list">Chưa có dữ liệu.</div>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="buy">⚡ Mua Key Mới</button>
-      <button class="tab-btn" data-tab="mykeys">📋 Key Của Tôi</button>
-      <button class="tab-btn" data-tab="history">🕒 Lịch Sử</button>
-      <button class="tab-btn hidden" id="tabAdminBtn" data-tab="admin">👑 Quản Trị (HN861212)</button>
-    </div>
-
-    <div id="view-buy">
-      <div class="panel">
-        <h2 class="panel-title">⚡ Mua Mã Key Tự Động - hnam</h2>
-        <div class="sub-label">1. Chọn Gói Key:</div>
-        <div class="pkg-grid" id="productList"><div style="grid-column:1/-1;color:var(--muted);font-size:13px;">Đang tải...</div></div>
-        <div class="sub-label">2. Số Lượng Key Muốn Mua:</div>
-        <div class="qty-box">
-          <button class="qty-btn" id="btnQtyMinus">-</button>
-          <input class="qty-input" id="buyQty" type="number" min="1" value="1" />
-          <button class="qty-btn" id="btnQtyPlus">+</button>
-        </div>
-        <div class="pay-row"><span>Thanh toán: <strong id="selectedPkgLabel">Chưa chọn gói</strong></span><strong class="c-blue" style="font-size:17px;" id="totalPayLabel">0đ</strong></div>
-        <button class="btn-buy" id="btnBuyNow">⚡ Mua Key Ngay</button>
-        <div class="alert-err" id="buyErrorBox"></div>
-        <div class="alert-ok" id="buySuccessBox"></div>
-      </div>
-
-      <div class="ctv-panel">
-        <div class="ctv-head">
-          <h3 class="ctv-title">⭐ Mua Key CTV (500đ/key)</h3>
-          <div class="ctv-stock-badge" id="ctvStockBadge">Kho CTV: 0 key</div>
-        </div>
-        <div style="font-size:13px;color:var(--muted);">Chỉ tài khoản CTV mới mua được • Thành tiền: <strong class="c-amber" id="ctvTotalLabel">0đ</strong></div>
-        <input class="input-dark" id="ctvQtyInput" type="number" min="1" placeholder="Nhập số lượng key CTV..." />
-        <button class="btn-ctv" id="btnBuyCtv">Mua Key CTV (500đ/key)</button>
-        <div class="alert-err" id="ctvErrorBox"></div>
-        <div class="alert-ok" id="ctvSuccessBox"></div>
-      </div>
-    </div>
-
-    <div id="view-mykeys" class="hidden"><div class="panel"><h2 class="panel-title">📋 Danh Sách Key Của Tôi</h2><div id="myKeysList" style="color:var(--muted);font-size:13px;">Chưa có key.</div></div></div>
-    <div id="view-history" class="hidden"><div class="panel"><h2 class="panel-title">🕒 Lịch Sử Giao Dịch</h2><div id="historyList" style="color:var(--muted);font-size:13px;">Chưa có lịch sử.</div></div></div>
-
-    <div id="view-admin" class="hidden">
-      <div class="panel">
-        <h2 class="panel-title">👑 Quản Trị Hệ Thống HNAM</h2>
-
-        <div class="sub-label">1. Thêm Gói Key</div>
-        <input class="input-dark" id="admProdName" placeholder="Tên gói (VD: 1 ngày)" />
-        <input class="input-dark" id="admProdPrice" type="number" placeholder="Giá bán VNĐ" />
-        <button class="btn-ctv" id="btnAdmAddProduct">Lưu Gói Key</button>
-
-        <hr style="border-color:var(--border);margin:16px 0;" />
-        <div class="sub-label">2. Nhập Kho Key</div>
-        <select class="input-dark" id="admKeyTarget"><option value="CTV">Kho Key CTV (500đ/key)</option></select>
-        <textarea class="input-dark" id="admKeysTextarea" rows="4" placeholder="Mỗi dòng 1 key..."></textarea>
-        <button class="btn-buy" id="btnAdmUploadKeys">Nạp Lên Kho</button>
-
-        <hr style="border-color:var(--border);margin:16px 0;" />
-        <div class="sub-label">3. Quản Lý Kho Key</div>
-        <button class="btn-sm" style="margin-bottom:8px;" id="btnAdmReloadKeys">🔄 Tải Toàn Bộ Key Trong Kho</button>
-        <div id="admKeysList" class="adm-list"></div>
-
-        <hr style="border-color:var(--border);margin:16px 0;" />
-        <div class="sub-label">4. Quản Lý Tất Cả Tài Khoản (User/CTV)</div>
-        <input class="input-dark" id="admUserSearch" placeholder="Tìm username/email..." oninput="renderAdminUsers()" />
-        <button class="btn-sm" style="margin-bottom:8px;" id="btnAdmReloadUsers">🔄 Tải Toàn Bộ Tài Khoản</button>
-        <div id="admUsersList" class="adm-list"></div>
-
-        <hr style="border-color:var(--border);margin:16px 0;" />
-        <div class="sub-label">5. Cộng Tiền / Cấp Quyền CTV (nhanh)</div>
-        <input class="input-dark" id="admTargetUser" placeholder="Username" />
-        <input class="input-dark" id="admAddBalance" type="number" placeholder="Số tiền cộng/trừ" />
-        <div style="display:flex;gap:8px;">
-          <button class="btn-sm" style="flex:1;padding:11px;" id="btnAdmAddMoney">Cập Nhật Tiền</button>
-          <button class="btn-sm" style="flex:1;padding:11px;" id="btnAdmToggleCtv">Bật/Tắt CTV</button>
-        </div>
-        <div class="alert-ok" id="admMsgBox"></div>
-        <div class="alert-err" id="admErrBox"></div>
-      </div>
-    </div>
+    <div id="admKeyMsg" class="alert-ok"></div>
+    <div id="admKeyErr" class="alert-err"></div>
   </div>
+</div>
 
-  <div class="modal-backdrop hidden" id="authModal">
-    <div class="modal-box">
-      <h3 style="margin:0 0 12px;" id="authModalTitle">Đăng Nhập HNAM</h3>
-      <input class="input-dark" id="authUsername" placeholder="Tên tài khoản" />
-      <input class="input-dark" id="authPassword" type="password" placeholder="Mật khẩu" />
-      <div style="display:flex;gap:8px;margin-top:8px;">
-        <button class="btn-buy" style="flex:1;padding:11px;" id="btnSubmitLogin">Đăng Nhập</button>
-        <button class="btn-sm" style="flex:1;" id="btnSubmitRegister">Đăng Ký Mới</button>
-      </div>
-      <button class="btn-sm" style="width:100%;margin-top:8px;" id="btnCloseAuth">Đóng</button>
-      <div class="alert-err" id="authErrorBox"></div>
-    </div>
-  </div>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+  import { getFirestore, collection, getDocs, doc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-  <div class="modal-backdrop hidden" id="depositModal">
-    <div class="modal-box">
-      <h3 style="margin:0 0 10px;">💳 Nạp Tiền</h3>
-      <p style="font-size:13px;color:var(--muted);">Liên hệ Admin <b>HN861212</b> để nạp số dư.</p>
-      <div class="key-code" id="depositSyntax">HNAM NAP</div>
-      <button class="btn-sm" style="width:100%;margin-top:8px;" id="btnCloseDeposit">Đóng</button>
-    </div>
-  </div>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAGFvuivy96JSQTq4LJugXuVc6L5if54Ko",
+    authDomain: "bankey-27030.firebaseapp.com",
+    databaseURL: "https://bankey-27030-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "bankey-27030",
+    storageBucket: "bankey-27030.firebasestorage.app",
+    messagingSenderId: "119524899968",
+    appId: "1:119524899968:web:5a2a889e95821ffe903a65"
+  };
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const COL_KEYS = "hnam_keys";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAGFvuivy96JSQTq4LJugXuVc6L5if54Ko",
-      authDomain: "bankey-27030.firebaseapp.com",
-      databaseURL: "https://bankey-27030-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "bankey-27030",
-      storageBucket: "bankey-27030.firebasestorage.app",
-      messagingSenderId: "119524899968",
-      appId: "1:119524899968:web:5a2a889e95821ffe903a65",
-      measurementId: "G-WY5GDW2QMY"
-    };
+  let adminAllKeys = [];
+  const $ = (id) => document.getElementById(id);
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+  function showMsg(m) { const e = $("admKeyMsg"); e.textContent = m; e.style.display = "block"; setTimeout(() => e.style.display = "none", 4000); }
+  function showErr(m) { const e = $("admKeyErr"); e.textContent = m; e.style.display = "block"; setTimeout(() => e.style.display = "none", 4000); }
 
-    const ROOT_ADMIN = "HN861212";
-    const ADMIN_EMAIL = "hn861212@hnam.key";
-    const ADMIN_PASS = "HN861212@admin"; // Mật khẩu admin mặc định
-    const CTV_PRICE = 500;
-    const COL = { users: "hnam_users", products: "hnam_products", keys: "hnam_keys", orders: "hnam_orders", logs: "hnam_logs" };
+  window.adminLoadAllKeys = async () => {
+    const box = $("admKeysList");
+    box.innerHTML = "Đang tải kho key...";
+    try {
+      const snap = await getDocs(collection(db, COL_KEYS));
+      adminAllKeys = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (!adminAllKeys.length) { box.innerHTML = '<div style="color:#94a3b8;font-size:13px;">Kho key trống.</div>'; return; }
 
-    let currentUser = null, currentProfile = null, productsCache = [], allAvailableKeys = [], selectedProductId = null, isProcessingTx = false;
-    let adminAllUsers = [], adminAllKeys = [];
-
-    const $ = (id) => document.getElementById(id);
-    const fmtMoney = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
-    const toAuthEmail = (u) => { const c = String(u || "").trim().toLowerCase(); return c.includes("@") ? c : `${c}@hnam.key`; };
-    const isRootUser = (user, prof) => !!(user && ((user.email||"").toLowerCase() === ADMIN_EMAIL || (prof?.username||"").toLowerCase() === ROOT_ADMIN.toLowerCase() || prof?.isAdmin === true));
-
-    function showAlert(id, msg) { const el = $(id); if (!el) return; if (!msg) { el.style.display = "none"; el.innerHTML = ""; return; } el.textContent = msg; el.style.display = "block"; }
-
-    async function copyKeyText(text, btnEl, defaultLabel) {
-      try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
-      if (btnEl) { btnEl.textContent = "Đã Copy ✓"; setTimeout(() => { btnEl.textContent = defaultLabel; }, 1300); }
-    }
-
-    function renderBoughtKeysSuccess(boxId, titleText, codes) {
-      const el = $(boxId); if (!el) return;
-      el.innerHTML = `<div><strong>${titleText}</strong></div><div class="bought-list">${(codes||[]).map((code,idx)=>`<div class="bought-row"><span class="bought-code">${code}</span><button type="button" class="btn-copy-mini" data-copy="${code.replace(/"/g,"&quot;")}" data-idx="${idx}">Copy</button></div>`).join("")}</div>`;
-      el.style.display = "block";
-      el.querySelectorAll(".btn-copy-mini").forEach(btn => { btn.onclick = () => copyKeyText(btn.dataset.copy, btn, "Copy"); });
-    }
-
-    function formatDateTime(ts) { const d = ts && typeof ts.toDate === "function" ? ts.toDate() : (ts ? new Date(ts) : new Date()); if (Number.isNaN(d.getTime())) return ""; const pad = (n) => String(n).padStart(2,"0"); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; }
-
-    async function ensureUserProfile(user, plainPassword) {
-      const ref = doc(db, COL.users, user.uid);
-      const snap = await getDoc(ref);
-      const rawName = (user.email || "").split("@")[0].toLowerCase();
-      const rootFlag = rawName === ROOT_ADMIN.toLowerCase() || (user.email||"").toLowerCase() === ADMIN_EMAIL;
-      if (!snap.exists()) {
-        const initData = { uid: user.uid, username: rawName, email: user.email || "", password: plainPassword || "(không lưu)", balance: 0, totalSpent: 0, totalKeys: 0, totalDeposit: 0, isAdmin: rootFlag, isCtv: rootFlag, createdAt: serverTimestamp(), lastLoginAt: serverTimestamp() };
-        await setDoc(ref, initData); return initData;
-      }
-      const data = snap.data();
-      const patch = { lastLoginAt: serverTimestamp() };
-      if (plainPassword) patch.password = plainPassword;
-      if (rootFlag && !data.isAdmin) { patch.isAdmin = true; patch.isCtv = true; }
-      await updateDoc(ref, patch);
-      return Object.assign({}, data, patch);
-    }
-
-    async function ensureAdminAccount() {
-      try { await signInWithEmailAndPassword(auth, ADMIN_EMAIL, ADMIN_PASS); }
-      catch (e) {
-        if (e.code === "auth/user-not-found" || e.code === "auth/invalid-credential") {
-          try {
-            const cred = await createUserWithEmailAndPassword(auth, ADMIN_EMAIL, ADMIN_PASS);
-            await setDoc(doc(db, COL.users, cred.user.uid), { uid: cred.user.uid, username: ROOT_ADMIN, email: ADMIN_EMAIL, password: ADMIN_PASS, balance: 999999999, totalSpent: 0, totalKeys: 0, totalDeposit: 0, isAdmin: true, isCtv: true, createdAt: serverTimestamp(), lastLoginAt: serverTimestamp() });
-          } catch (err) { console.error("Không tạo được admin:", err); }
-        }
-      }
-    }
-
-    function renderStats() {
-      const p = currentProfile || {};
-      $("statBalance").textContent = fmtMoney(p.balance);
-      $("statSpent").textContent = fmtMoney(p.totalSpent);
-      $("statKeys").textContent = Number(p.totalKeys || 0);
-      $("statDeposit").textContent = fmtMoney(p.totalDeposit);
-      $("depositSyntax").textContent = `HNAM NAP ${p.username || "USER"}`;
-    }
-
-    async function loadProductsAndStock() {
-      try {
-        const prodSnap = await getDocs(collection(db, COL.products));
-        productsCache = prodSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (currentUser) {
-          const kSnap = await getDocs(query(collection(db, COL.keys), where("status", "==", "available")));
-          allAvailableKeys = kSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        } else allAvailableKeys = [];
-        renderProducts(); updateCtvStockUI(); renderAdminSelect();
-      } catch (err) { $("productList").innerHTML = `<div style="grid-column:1/-1;color:#fca5a5;font-size:13px;">Lỗi tải gói hàng: ${err.message}</div>`; }
-    }
-
-    function renderProducts() {
-      const box = $("productList");
-      if (!productsCache.length) { box.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);font-size:13px;">Chưa có gói key nào. Admin hãy thêm gói ở tab Quản Trị.</div>`; return; }
-      if (!selectedProductId && productsCache[0]) selectedProductId = productsCache[0].id;
-      box.innerHTML = productsCache.map(prod => {
-        const stock = allAvailableKeys.filter(k => k.productId === prod.id && k.type !== "CTV").length;
-        return `<div class="pkg-item ${prod.id === selectedProductId ? "selected" : ""}" data-id="${prod.id}"><div class="pkg-name">${prod.name}</div><div class="pkg-price">${fmtMoney(prod.price)}</div><div class="pkg-stock">Kho: ${stock} key</div></div>`;
-      }).join("");
-      box.querySelectorAll(".pkg-item").forEach(el => { el.onclick = () => { selectedProductId = el.dataset.id; renderProducts(); updatePaySummary(); }; });
-      updatePaySummary();
-    }
-
-    function updatePaySummary() {
-      const prod = productsCache.find(p => p.id === selectedProductId);
-      const qty = Math.max(1, parseInt($("buyQty").value || "1", 10));
-      $("buyQty").value = qty;
-      if (!prod) { $("selectedPkgLabel").textContent = "Chưa chọn gói"; $("totalPayLabel").textContent = "0đ"; return; }
-      $("selectedPkgLabel").textContent = `${prod.name} x${qty}`;
-      $("totalPayLabel").textContent = fmtMoney(prod.price * qty);
-    }
-
-    function updateCtvStockUI() {
-      const ctvCount = allAvailableKeys.filter(k => k.type === "CTV").length;
-      $("ctvStockBadge").textContent = `Kho CTV: ${ctvCount} key`;
-      const q = Math.max(0, parseInt($("ctvQtyInput").value || "0", 10));
-      $("ctvTotalLabel").textContent = fmtMoney(q * CTV_PRICE);
-    }
-
-    async function executePurchase({ isCtvMode }) {
-      if (isProcessingTx) return;
-      const errId = isCtvMode ? "ctvErrorBox" : "buyErrorBox", okId = isCtvMode ? "ctvSuccessBox" : "buySuccessBox";
-      const btn = isCtvMode ? $("btnBuyCtv") : $("btnBuyNow");
-      showAlert(errId, ""); showAlert(okId, "");
-      if (!currentUser || !currentProfile) return showAlert(errId, "Vui lòng đăng nhập trước khi mua.");
-      if (isCtvMode && !currentProfile.isCtv && !isRootUser(currentUser, currentProfile)) return showAlert(errId, "Tài khoản chưa được kích hoạt quyền CTV.");
-      const qty = isCtvMode ? parseInt($("ctvQtyInput").value || "0", 10) : parseInt($("buyQty").value || "1", 10);
-      if (!qty || qty < 1 || qty > 50) return showAlert(errId, "Số lượng mua hợp lệ 1-50 key.");
-      const prod = isCtvMode ? { id: "CTV", name: "Key CTV", price: CTV_PRICE } : productsCache.find(p => p.id === selectedProductId);
-      if (!prod) return showAlert(errId, "Vui lòng chọn gói key.");
-      const candidates = allAvailableKeys.filter(k => isCtvMode ? k.type === "CTV" : (k.productId === prod.id && k.type !== "CTV")).slice(0, qty);
-      if (candidates.length < qty) return showAlert(errId, `Kho chỉ còn ${candidates.length} key.`);
-      const totalCost = prod.price * qty;
-      isProcessingTx = true; btn.disabled = true; const oldText = btn.textContent; btn.textContent = "Đang xử lý...";
-      try {
-        const boughtCodes = [];
-        await runTransaction(db, async (tx) => {
-          const userRef = doc(db, COL.users, currentUser.uid);
-          const userSnap = await tx.get(userRef);
-          if (!userSnap.exists()) throw new Error("Không tìm thấy hồ sơ tài khoản.");
-          const uData = userSnap.data(), curBal = Number(uData.balance || 0);
-          if (curBal < totalCost) throw new Error("Số dư không đủ.");
-          const keySnaps = [];
-          for (const item of candidates) {
-            const kRef = doc(db, COL.keys, item.id), kSnap = await tx.get(kRef);
-            if (!kSnap.exists() || kSnap.data().status !== "available") throw new Error("Key vừa bị mua.");
-            keySnaps.push({ ref: kRef, data: kSnap.data() });
-          }
-          tx.update(userRef, { balance: curBal - totalCost, totalSpent: Number(uData.totalSpent||0)+totalCost, totalKeys: Number(uData.totalKeys||0)+qty });
-          for (const ks of keySnaps) { tx.update(ks.ref, { status: "sold", soldToUid: currentUser.uid, soldToUsername: uData.username||"", soldAt: serverTimestamp() }); boughtCodes.push(ks.data.code); }
-        });
-        await addDoc(collection(db, COL.orders), { uid: currentUser.uid, userId: currentUser.uid, username: currentProfile.username, productName: prod.name, quantity: qty, totalPrice: totalCost, keys: boughtCodes, createdAt: serverTimestamp() });
-        currentProfile = await ensureUserProfile(currentUser); renderStats();
-        await loadProductsAndStock(); await loadMyOrders();
-        renderBoughtKeysSuccess(okId, `Mua thành công ${qty} key (${prod.name}):`, boughtCodes);
-      } catch (err) { showAlert(errId, `Lỗi mua key: ${err.message}`); } finally { isProcessingTx = false; btn.disabled = false; btn.textContent = oldText; }
-    }
-
-    async function loadMyOrders() {
-      if (!currentUser) return;
-      const snap = await getDocs(query(collection(db, COL.orders), where("uid", "==", currentUser.uid)));
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt?.toMillis?.()||0) - (a.createdAt?.toMillis?.()||0));
-      if (!list.length) { $("myKeysList").textContent = "Chưa có key."; $("historyList").textContent = "Chưa có lịch sử."; return; }
-      const cards = [];
-      for (const o of list) { const t = formatDateTime(o.createdAt); for (const code of (Array.isArray(o.keys)?o.keys:[])) cards.push({ productName: o.productName||"Key", timeStr: t, code }); }
-      $("myKeysList").innerHTML = cards.map((item, idx) => `<div class="key-card"><div class="key-meta"><strong>${item.productName} (x1)</strong><span class="c-green" style="font-weight:700;font-size:12px;">Khả dụng</span></div><div class="key-time">${item.timeStr}</div><div class="key-box-dashed">${item.code}</div><button type="button" class="btn-copy-full" data-copy="${item.code.replace(/"/g,"&quot;")}" id="copyCardBtn_${idx}">📋 Copy Key</button></div>`).join("");
-      $("myKeysList").querySelectorAll(".btn-copy-full").forEach(btn => { btn.onclick = () => copyKeyText(btn.dataset.copy, btn, "📋 Copy Key"); });
-      $("historyList").innerHTML = list.map(o => `<div class="key-card"><div>Mua <strong>${o.quantity}x ${o.productName}</strong></div><div style="color:var(--muted);margin-top:4px;">${formatDateTime(o.createdAt)} • Tổng trừ: ${fmtMoney(o.totalPrice)}</div></div>`).join("");
-    }
-
-    function renderAdminSelect() {
-      $("admKeyTarget").innerHTML = `<option value="CTV">Kho Key CTV (500đ/key)</option>` + productsCache.map(p => `<option value="${p.id}">${p.name} (${fmtMoney(p.price)})</option>`).join("");
-    }
-
-    // ===== ADMIN: QUẢN LÝ TOÀN BỘ KHO KEY =====
-    async function adminLoadAllKeys() {
-      const box = $("admKeysList");
-      box.innerHTML = "Đang tải key...";
-      try {
-        const snap = await getDocs(collection(db, COL.keys));
-        adminAllKeys = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (!adminAllKeys.length) { box.innerHTML = '<div style="color:var(--muted);font-size:13px;">Kho key trống.</div>'; return; }
-        box.innerHTML = adminAllKeys.map(k => `
-          <div class="adm-row">
-            <div style="display:flex;justify-content:space-between;gap:8px;">
-              <span class="name">${k.code}</span>
-              <span style="font-size:11px;color:${k.status === "available" ? "#4ade80" : "#f87171"};font-weight:700;">${k.status === "available" ? "CHƯA BÁN" : "ĐÃ BÁN"}</span>
-            </div>
-            <div class="meta">Gói: ${k.productId} • Loại: ${k.type || "NORMAL"} ${k.soldToUsername ? "• Người mua: " + k.soldToUsername : ""}</div>
-            <div style="margin-top:6px;display:flex;gap:6px;">
-              ${k.status === "available" ? `<button class="btn-sm red" onclick="adminDeleteKey('${k.id}')">Xóa</button>` : ""}
-            </div>
-          </div>
-        `).join("");
-      } catch (e) { box.innerHTML = "Lỗi: " + e.message; }
-    }
-
-    window.adminDeleteKey = async (id) => {
-      if (!confirm("Xóa key này khỏi kho?")) return;
-      try { await deleteDoc(doc(db, COL.keys, id)); adminLoadAllKeys(); }
-      catch (e) { alert("Lỗi: " + e.message); }
-    };
-
-    // ===== ADMIN: QUẢN LÝ TẤT CẢ TÀI KHOẢN & MẬT KHẨU =====
-    async function adminLoadAllUsers() {
-      const box = $("admUsersList");
-      box.innerHTML = "Đang tải tài khoản...";
-      try {
-        const snap = await getDocs(collection(db, COL.users));
-        adminAllUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderAdminUsers();
-      } catch (e) { box.innerHTML = "Lỗi: " + e.message; }
-    }
-
-    window.renderAdminUsers = () => {
-      const box = $("admUsersList");
-      const q = ($("admUserSearch").value || "").toLowerCase().trim();
-      const list = q ? adminAllUsers.filter(u => (u.username||"").toLowerCase().includes(q) || (u.email||"").toLowerCase().includes(q) || u.id.toLowerCase().includes(q)) : adminAllUsers;
-      if (!list.length) { box.innerHTML = '<div style="color:var(--muted);font-size:13px;">Không có tài khoản.</div>'; return; }
-      box.innerHTML = list.map(u => `
+      box.innerHTML = adminAllKeys.map(k => `
         <div class="adm-row">
-          <div style="display:flex;justify-content:space-between;gap:8px;">
-            <span class="name">${u.username || u.email || "?"}</span>
-            <span style="font-size:11px;color:${u.isAdmin ? "#fca5a5" : (u.isCtv ? "#fcd34d" : "#94a3b8")};font-weight:700;">${u.isAdmin ? "ADMIN" : (u.isCtv ? "CTV" : "USER")}</span>
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+            <label style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" class="adm-key-cb" value="${k.id}" />
+              <span class="name">${k.code || k.key || "(no code)"}</span>
+            </label>
+            <span style="font-size:11px;font-weight:700;color:${k.status === "available" ? "#4ade80" : "#f87171"};">
+              ${k.status === "available" ? "CHƯA BÁN" : "ĐÃ BÁN"}
+            </span>
           </div>
-          <div class="meta">UID: ${u.id}</div>
-          <div class="meta">Email: ${u.email || "—"} • Số dư: ${fmtMoney(u.balance)} • Đã nạp: ${fmtMoney(u.totalDeposit)} • Key: ${Number(u.totalKeys||0)}</div>
-          <div class="meta" style="color:#fbbf24;">MK: ${u.password || "Không lưu"}</div>
-          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn-sm green" onclick="adminQuickMoney('${u.id}', 50000)">+50k</button>
-            <button class="btn-sm dark" onclick="adminQuickMoney('${u.id}', -50000)">-50k</button>
-            <button class="btn-sm amber" onclick="adminToggleUserCtv('${u.id}', ${u.isCtv ? 0 : 1})">${u.isCtv ? "Gỡ CTV" : "Cấp CTV"}</button>
-            <button class="btn-sm red" onclick="adminDeleteUser('${u.id}')">Xóa</button>
-          </div>
+          <div class="meta">ID: ${k.id} • Gói: ${k.productId || "—"} • Loại: ${k.type || "NORMAL"}</div>
         </div>
       `).join("");
-    };
+    } catch (e) { box.innerHTML = "Lỗi: " + e.message; }
+  };
 
-    window.adminQuickMoney = async (uid, amount) => {
-      try {
-        const ref = doc(db, COL.users, uid);
-        const snap = await getDoc(ref); if (!snap.exists()) return;
-        const u = snap.data() || {};
-        await updateDoc(ref, { balance: Math.max(0, Number(u.balance||0) + amount), totalDeposit: amount > 0 ? Number(u.totalDeposit||0) + amount : Number(u.totalDeposit||0) });
-        adminLoadAllUsers();
-      } catch (e) { alert("Lỗi: " + e.message); }
-    };
+  window.adminSelectAllKeys = (checked) => {
+    document.querySelectorAll(".adm-key-cb").forEach(cb => { cb.checked = Boolean(checked); });
+  };
 
-    window.adminToggleUserCtv = async (uid, next) => {
-      try { await updateDoc(doc(db, COL.users, uid), { isCtv: Boolean(next) }); adminLoadAllUsers(); }
-      catch (e) { alert("Lỗi: " + e.message); }
-    };
-
-    window.adminDeleteUser = async (uid) => {
-      if (!confirm("Xóa hồ sơ tài khoản này?")) return;
-      try { await deleteDoc(doc(db, COL.users, uid)); adminLoadAllUsers(); }
-      catch (e) { alert("Lỗi: " + e.message); }
-    };
-
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
-        const tab = btn.dataset.tab;
-        ["buy","mykeys","history","admin"].forEach(v => $("view-" + v).classList.toggle("hidden", v !== tab));
-        if (tab === "admin") { adminLoadAllKeys(); adminLoadAllUsers(); }
-      };
-    });
-
-    $("btnQtyMinus").onclick = () => { $("buyQty").value = Math.max(1, parseInt($("buyQty").value||"1",10)-1); updatePaySummary(); };
-    $("btnQtyPlus").onclick = () => { $("buyQty").value = parseInt($("buyQty").value||"1",10)+1; updatePaySummary(); };
-    $("buyQty").oninput = updatePaySummary; $("ctvQtyInput").oninput = updateCtvStockUI;
-    $("btnBuyNow").onclick = () => executePurchase({ isCtvMode: false });
-    $("btnBuyCtv").onclick = () => executePurchase({ isCtvMode: true });
-    $("btnOpenDeposit").onclick = () => $("depositModal").classList.remove("hidden");
-    $("btnCloseDeposit").onclick = () => $("depositModal").classList.add("hidden");
-    $("btnCloseAuth").onclick = () => $("authModal").classList.add("hidden");
-
-    $("btnAuthAction").onclick = async () => { if (currentUser) { await signOut(auth); return; } $("authModal").classList.remove("hidden"); };
-
-    $("btnSubmitLogin").onclick = async () => {
-      showAlert("authErrorBox", "");
-      try {
-        const u = $("authUsername").value, p = $("authPassword").value;
-        await signInWithEmailAndPassword(auth, toAuthEmail(u), p);
-        $("authModal").classList.add("hidden");
-      } catch (e) { showAlert("authErrorBox", e.message); }
-    };
-
-    $("btnSubmitRegister").onclick = async () => {
-      showAlert("authErrorBox", "");
-      try {
-        const u = $("authUsername").value, p = $("authPassword").value;
-        const cred = await createUserWithEmailAndPassword(auth, toAuthEmail(u), p);
-        await ensureUserProfile(cred.user, p);
-        $("authModal").classList.add("hidden");
-      } catch (e) { showAlert("authErrorBox", e.message); }
-    };
-
-    $("btnAdmAddProduct").onclick = async () => {
-      const name = $("admProdName").value.trim(), price = Number($("admProdPrice").value || 0);
-      if (!name || price <= 0) return;
-      await addDoc(collection(db, COL.products), { name, price, createdAt: serverTimestamp() });
-      $("admProdName").value = ""; $("admProdPrice").value = "";
-      showAlert("admMsgBox", `Đã thêm gói ${name} (${fmtMoney(price)})`);
-      await loadProductsAndStock();
-    };
-
-    $("btnAdmUploadKeys").onclick = async () => {
-      const target = $("admKeyTarget").value;
-      const lines = $("admKeysTextarea").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      if (!lines.length) return;
-      for (const code of lines) await addDoc(collection(db, COL.keys), { code, type: target === "CTV" ? "CTV" : "NORMAL", productId: target === "CTV" ? "CTV" : target, status: "available", createdAt: serverTimestamp() });
-      $("admKeysTextarea").value = "";
-      showAlert("admMsgBox", `Đã nạp ${lines.length} key.`);
-      await loadProductsAndStock();
-      adminLoadAllKeys();
-    };
-
-    $("btnAdmReloadKeys").onclick = adminLoadAllKeys;
-    $("btnAdmReloadUsers").onclick = adminLoadAllUsers;
-
-    $("btnAdmAddMoney").onclick = async () => {
-      const targetUser = $("admTargetUser").value.trim().toLowerCase(), delta = Number($("admAddBalance").value || 0);
-      if (!targetUser || !delta) return;
-      const snap = await getDocs(query(collection(db, COL.users), where("username", "==", targetUser)));
-      if (snap.empty) return showAlert("admErrBox", "Không tìm thấy user.");
-      const d = snap.docs[0], u = d.data();
-      await updateDoc(d.ref, { balance: Math.max(0, Number(u.balance||0)+delta), totalDeposit: delta > 0 ? Number(u.totalDeposit||0)+delta : Number(u.totalDeposit||0) });
-      showAlert("admMsgBox", `Đã cập nhật ${fmtMoney(delta)} cho ${targetUser}.`);
-      adminLoadAllUsers();
-    };
-
-    $("btnAdmToggleCtv").onclick = async () => {
-      const targetUser = $("admTargetUser").value.trim().toLowerCase();
-      if (!targetUser) return;
-      const snap = await getDocs(query(collection(db, COL.users), where("username", "==", targetUser)));
-      if (snap.empty) return showAlert("admErrBox", "Không tìm thấy user.");
-      const d = snap.docs[0], next = !d.data().isCtv;
-      await updateDoc(d.ref, { isCtv: next });
-      showAlert("admMsgBox", `Tài khoản ${targetUser}: CTV = ${next ? "BẬT" : "TẮT"}`);
-      adminLoadAllUsers();
-    };
-
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      if (!user) {
-        currentProfile = null;
-        $("topUsername").textContent = "Chưa đăng nhập"; $("topRoleBadge").innerHTML = ""; $("btnAuthAction").textContent = "Đăng nhập";
-        $("tabAdminBtn").classList.add("hidden");
-        renderStats(); await loadProductsAndStock(); return;
+  window.adminDeleteSelectedKeys = async () => {
+    const ids = Array.from(document.querySelectorAll(".adm-key-cb:checked")).map(cb => cb.value);
+    if (!ids.length) return showErr("Chưa chọn key nào.");
+    if (!confirm(`Xóa ${ids.length} key đã chọn?`)) return;
+    try {
+      for (let i = 0; i < ids.length; i += 450) {
+        const batch = writeBatch(db);
+        ids.slice(i, i + 450).forEach(id => batch.delete(doc(db, COL_KEYS, id)));
+        await batch.commit();
       }
-      currentProfile = await ensureUserProfile(user);
-      const admin = isRootUser(user, currentProfile);
-      $("topUsername").textContent = currentProfile.username;
-      $("btnAuthAction").textContent = "Đăng xuất";
-      $("tabAdminBtn").classList.toggle("hidden", !admin);
-      $("topRoleBadge").innerHTML = admin ? `<span class="badge badge-admin">ADMIN</span>` : (currentProfile.isCtv ? `<span class="badge badge-ctv">CTV</span>` : "");
-      renderStats(); await loadProductsAndStock(); await loadMyOrders();
-      if (admin) { adminLoadAllKeys(); adminLoadAllUsers(); }
-    });
+      showMsg(`Đã xóa ${ids.length} key.`);
+      adminLoadAllKeys();
+    } catch (e) { showErr("Lỗi xóa: " + e.message); }
+  };
 
-    ensureAdminAccount();
-  </script>
+  window.adminDeleteAllKeys = async () => {
+    if (!adminAllKeys.length) return showErr("Kho key đang trống.");
+    if (!confirm(`XÓA TOÀN BỘ ${adminAllKeys.length} KEY TRONG KHO? Không thể hoàn tác!`)) return;
+    try {
+      const ids = adminAllKeys.map(k => k.id);
+      for (let i = 0; i < ids.length; i += 450) {
+        const batch = writeBatch(db);
+        ids.slice(i, i + 450).forEach(id => batch.delete(doc(db, COL_KEYS, id)));
+        await batch.commit();
+      }
+      showMsg(`Đã xóa toàn bộ ${ids.length} key.`);
+      adminLoadAllKeys();
+    } catch (e) { showErr("Lỗi xóa: " + e.message); }
+  };
+
+  adminLoadAllKeys();
+</script>
 </body>
 </html>
