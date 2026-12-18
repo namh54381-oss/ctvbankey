@@ -61,6 +61,12 @@
     .hidden { display: none !important; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.78); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
     .modal-box { width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .adm-row { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-top: 8px; font-size: 13px; }
+    .adm-row .name { font-weight: 800; color: var(--blue); }
+    .adm-row .meta { font-size: 11px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+    .keys-list { max-height: 380px; overflow-y: auto; }
+    .toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .toolbar button { width: auto; padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -124,6 +130,7 @@
     <div id="view-admin" class="hidden">
       <div class="panel">
         <h2 class="panel-title">👑 Quản Trị Hệ Thống HNAM</h2>
+
         <div class="sub-label">1. Thêm Gói Key</div>
         <input class="input-dark" id="admProdName" placeholder="Tên gói (VD: 1 ngày)" />
         <input class="input-dark" id="admProdPrice" type="number" placeholder="Giá bán VNĐ" />
@@ -136,7 +143,20 @@
         <button class="btn-buy" id="btnAdmUploadKeys">Nạp Lên Kho</button>
 
         <hr style="border-color:var(--border);margin:16px 0;" />
-        <div class="sub-label">3. Cộng Tiền / Cấp Quyền CTV</div>
+        <div class="sub-label">3. Kho Key & Chọn Xóa</div>
+        <div class="toolbar">
+          <button class="btn-sm green" onclick="adminSelectAllKeys(true)">Chọn tất cả</button>
+          <button class="btn-sm" style="background:#334155;color:#fff;" onclick="adminSelectAllKeys(false)">Bỏ chọn</button>
+          <button class="btn-sm red" onclick="adminDeleteSelectedKeys()">🗑️ Xóa key đã chọn</button>
+          <button class="btn-sm red" style="background:#991b1b;color:#fff;" onclick="adminDeleteAllKeys()">⚠️ Xóa tất cả kho key</button>
+          <button class="btn-sm" style="background:#1e293b;color:#e2e8f0;" onclick="loadAdminKeys()">🔄 Tải lại kho</button>
+        </div>
+        <div id="admKeysList" class="keys-list">Đang tải kho key...</div>
+        <div id="admKeyMsg" class="alert-ok"></div>
+        <div id="admKeyErr" class="alert-err"></div>
+
+        <hr style="border-color:var(--border);margin:16px 0;" />
+        <div class="sub-label">4. Cộng Tiền / Cấp Quyền CTV</div>
         <input class="input-dark" id="admTargetUser" placeholder="Username thành viên" />
         <input class="input-dark" id="admAddBalance" type="number" placeholder="Số tiền cộng/trừ" />
         <div style="display:flex;gap:8px;">
@@ -174,7 +194,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, query, where, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, runTransaction, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAGFvuivy96JSQTq4LJugXuVc6L5if54Ko",
@@ -197,12 +217,13 @@
     const COL = { users: "hnam_users", products: "hnam_products", keys: "hnam_keys", orders: "hnam_orders" };
 
     let currentUser = null, currentProfile = null, productsCache = [], allAvailableKeys = [], selectedProductId = null, isProcessingTx = false;
+    let adminAllKeys = [];
     const $ = (id) => document.getElementById(id);
     const fmtMoney = (n) => Number(n || 0).toLocaleString("vi-VN") + "đ";
     const toAuthEmail = (u) => { const c = String(u || "").trim().toLowerCase(); return c.includes("@") ? c : `${c}@hnam.key`; };
     const isRootUser = (user, prof) => !!(user && ((user.email||"").toLowerCase() === ADMIN_EMAIL || (prof?.username||"").toLowerCase() === ROOT_ADMIN.toLowerCase() || prof?.isAdmin === true));
 
-    function showAlert(id, msg) { const el = $(id); if (!el) return; if (!msg) { el.style.display = "none"; el.innerHTML = ""; return; } el.textContent = msg; el.style.display = "block"; }
+    function showAlert(id, msg) { const el = $(id); if (!el) return; if (!msg) { el.style.display = "none"; el.innerHTML = ""; return; } el.textContent = msg; el.style.display = "block"; setTimeout(() => { el.style.display = "none"; }, 4000); }
 
     async function copyKeyText(text, btnEl, defaultLabel) {
       try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
@@ -252,7 +273,6 @@
       $("statSpent").textContent = fmtMoney(p.totalSpent);
       $("statKeys").textContent = Number(p.totalKeys || 0);
       $("statDeposit").textContent = fmtMoney(p.totalDeposit);
-      $("depositSyntax").textContent = `NAPTIEN HNAM @APPVIP123`;
     }
 
     async function loadProductsAndStock() {
@@ -341,7 +361,7 @@
       if (!list.length) { $("myKeysList").textContent = "Chưa có key."; $("historyList").textContent = "Chưa có lịch sử."; return; }
       const cards = [];
       for (const o of list) { const t = formatDateTime(o.createdAt); for (const code of (Array.isArray(o.keys)?o.keys:[])) cards.push({ productName: o.productName||"Key", timeStr: t, code }); }
-      $("myKeysList").innerHTML = cards.map((item, idx) => `<div class="key-card"><div class="key-meta"><strong>${item.productName} (x1)</strong></div><div class="key-time">${item.timeStr}</div><div class="key-box-dashed">${item.code}</div><button type="button" class="btn-copy-full" data-copy="${item.code.replace(/"/g,"&quot;")}" id="copyCardBtn_${idx}">📋 Copy Key</button></div>`).join("");
+      $("myKeysList").innerHTML = cards.map((item, idx) => `<div class="key-card"><div class="key-box-dashed">${item.code}</div><button type="button" class="btn-copy-full" data-copy="${item.code.replace(/"/g,"&quot;")}">📋 Copy Key</button></div>`).join("");
       $("myKeysList").querySelectorAll(".btn-copy-full").forEach(btn => { btn.onclick = () => copyKeyText(btn.dataset.copy, btn, "📋 Copy Key"); });
       $("historyList").innerHTML = list.map(o => `<div class="key-card"><div>Mua <strong>${o.quantity}x ${o.productName}</strong></div><div style="color:var(--muted);margin-top:4px;">${formatDateTime(o.createdAt)} • Tổng trừ: ${fmtMoney(o.totalPrice)}</div></div>`).join("");
     }
@@ -350,11 +370,71 @@
       $("admKeyTarget").innerHTML = `<option value="CTV">Kho Key CTV (500đ/key)</option>` + productsCache.map(p => `<option value="${p.id}">${p.name} (${fmtMoney(p.price)})</option>`).join("");
     }
 
+    // ===== KHO KEY & CHỌN XÓA =====
+    window.loadAdminKeys = async () => {
+      const box = $("admKeysList");
+      box.innerHTML = "Đang tải kho key...";
+      try {
+        const snap = await getDocs(collection(db, COL.keys));
+        adminAllKeys = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!adminAllKeys.length) { box.innerHTML = '<div style="color:var(--muted);font-size:13px;">Kho key trống.</div>'; return; }
+        box.innerHTML = adminAllKeys.map(k => `
+          <div class="adm-row">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <label style="display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" class="adm-key-cb" value="${k.id}" style="width:auto;" />
+                <span class="name">${k.code || k.key || "(no code)"}</span>
+              </label>
+              <span style="font-size:11px;font-weight:700;color:${k.status === "available" ? "#4ade80" : "#f87171"};">
+                ${k.status === "available" ? "CHƯA BÁN" : "ĐÃ BÁN"}
+              </span>
+            </div>
+            <div class="meta">ID: ${k.id} • Gói: ${k.productId || "—"} • Loại: ${k.type || "NORMAL"}</div>
+          </div>
+        `).join("");
+      } catch (e) { box.innerHTML = "Lỗi: " + e.message; }
+    };
+
+    window.adminSelectAllKeys = (checked) => {
+      document.querySelectorAll(".adm-key-cb").forEach(cb => { cb.checked = Boolean(checked); });
+    };
+
+    window.adminDeleteSelectedKeys = async () => {
+      const ids = Array.from(document.querySelectorAll(".adm-key-cb:checked")).map(cb => cb.value);
+      if (!ids.length) return showAlert("admKeyErr", "Chưa chọn key nào.");
+      if (!confirm(`Xóa ${ids.length} key đã chọn?`)) return;
+      try {
+        for (let i = 0; i < ids.length; i += 450) {
+          const batch = writeBatch(db);
+          ids.slice(i, i + 450).forEach(id => batch.delete(doc(db, COL.keys, id)));
+          await batch.commit();
+        }
+        showAlert("admKeyMsg", `Đã xóa ${ids.length} key.`);
+        loadAdminKeys();
+      } catch (e) { showAlert("admKeyErr", "Lỗi xóa: " + e.message); }
+    };
+
+    window.adminDeleteAllKeys = async () => {
+      if (!adminAllKeys.length) return showAlert("admKeyErr", "Kho key đang trống.");
+      if (!confirm(`XÓA TOÀN BỘ ${adminAllKeys.length} KEY? Không thể hoàn tác!`)) return;
+      try {
+        const ids = adminAllKeys.map(k => k.id);
+        for (let i = 0; i < ids.length; i += 450) {
+          const batch = writeBatch(db);
+          ids.slice(i, i + 450).forEach(id => batch.delete(doc(db, COL.keys, id)));
+          await batch.commit();
+        }
+        showAlert("admKeyMsg", `Đã xóa toàn bộ ${ids.length} key.`);
+        loadAdminKeys();
+      } catch (e) { showAlert("admKeyErr", "Lỗi xóa: " + e.message); }
+    };
+
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active");
         const tab = btn.dataset.tab;
         ["buy","mykeys","history","admin"].forEach(v => $("view-" + v).classList.toggle("hidden", v !== tab));
+        if (tab === "admin") loadAdminKeys();
       };
     });
 
@@ -404,7 +484,7 @@
       for (const code of lines) await addDoc(collection(db, COL.keys), { code, type: target === "CTV" ? "CTV" : "NORMAL", productId: target === "CTV" ? "CTV" : target, status: "available", createdAt: serverTimestamp() });
       $("admKeysTextarea").value = "";
       showAlert("admMsgBox", `Đã nạp ${lines.length} key.`);
-      await loadProductsAndStock();
+      await loadProductsAndStock(); loadAdminKeys();
     };
 
     $("btnAdmAddMoney").onclick = async () => {
@@ -442,6 +522,7 @@
       $("tabAdminBtn").classList.toggle("hidden", !admin);
       $("topRoleBadge").innerHTML = admin ? `<span class="badge badge-admin">ADMIN</span>` : (currentProfile.isCtv ? `<span class="badge badge-ctv">CTV</span>` : "");
       renderStats(); await loadProductsAndStock(); await loadMyOrders();
+      if (admin) loadAdminKeys();
     });
 
     ensureAdminAccount();
